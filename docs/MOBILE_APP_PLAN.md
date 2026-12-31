@@ -1,6 +1,6 @@
 # KhaaliSpot: Mobile App Implementation Plan
 
-One Flutter app for Android and iOS. A user can switch between **Driver** and **Owner** in the same account. See [README.md](README.md) for the product plan.
+One Flutter app for Android and iOS. A user can switch between **Driver** and **Owner** in the same account. See the [product plan](PRODUCT_PLAN.md).
 
 **Build order:** all app screens and flows first, using mock data. The backend and database come last, in Phase 6.
 
@@ -13,6 +13,12 @@ One Flutter app for Android and iOS. A user can switch between **Driver** and **
 | 4 | Parking day | Full trip works, including problems | Mock |
 | 5 | Device features and testing | Polished demo for real users | Mock |
 | 6 | Backend, database and launch | Real bookings and money | Live |
+
+## Progress
+
+Phases 0 to 5 are built as a working preview. A ticked box means the feature is in the app and was exercised by automated tests or a browser or emulator run. Open boxes in Phases 0 to 5 need real people, real phones or a decision. Phase 6 has not started.
+
+Real place search covers a fixed list of metro areas plus current location. Searching any address needs a paid or self-hosted service, so it moves to Phase 6.
 
 ## The rule that makes "backend last" work
 
@@ -30,82 +36,83 @@ Screen → Controller → BookingRepository (interface)
 
 ## Phase 0: Setup and design
 
-- [ ] Draw the driver and owner journeys, then design the main screens
-- [ ] Define colours, text styles, buttons, cards and form fields
-- [ ] Create the Flutter project with mock and live build settings
-- [ ] Set up navigation, state management, code checks and automated builds
-- [ ] Define models: `User`, `Vehicle`, `Space`, `Availability`, `Booking`, `Payment`, `Payout`, `Dispute`
-- [ ] Write the repository interfaces and draft API contract
+- [x] Draw the driver and owner journeys, then design the main screens
+- [x] Define colours, text styles, buttons, cards and form fields
+- [x] Create the Flutter project with mock and live build settings
+- [x] Set up navigation, state management, code checks and automated builds
+- [x] Define models: `User`, `Vehicle`, `Space`, `Availability`, `Booking`, `Payment`, `Payout`, `Dispute`
+- [x] Write the repository interfaces
+- [ ] Turn them into a written API contract
 
-**Suggested packages:** Riverpod (state), go_router (navigation), Dio (API calls), Freezed (models)
+**Packages used:** Riverpod (state) and go_router (navigation). Dio (API calls) joins in Phase 6. Models are plain Dart classes.
 
 **Done when:** the app runs on one Android and one iOS device, and five people can follow the clickable design without help.
 
 ## Phase 1: App shell and login
 
-- [ ] Splash and short introduction
-- [ ] Phone number and OTP screens, using a test OTP
-- [ ] Profile and Driver/Owner switch
-- [ ] Add vehicle: number, type and size
-- [ ] Identity and vehicle document screens, using sample files only
-- [ ] Bottom navigation, settings, help and logout
-- [ ] Shared loading, empty and error screens
+- [x] Splash and short introduction
+- [x] Phone number and OTP screens, using a test OTP
+- [x] Profile and Driver/Owner switch
+- [x] Add vehicle: number, type and size
+- [x] Identity and vehicle document screens, using sample files only
+- [x] Bottom navigation, settings, help and logout
+- [x] Shared loading, empty and error screens
 
 **Done when:** a new user can sign up, add a vehicle, switch roles, close the app and return still signed in.
 
 ## Phase 2: Driver flow
 
-- [ ] Search by destination, dates and hours
-- [ ] Results as a map and a list, starting with a placeholder map
-- [ ] Filters: price, walking distance, vehicle size and covered parking
-- [ ] Space details: photos, rules, hours, price and approximate location
-- [ ] Weekday and monthly pass selection
-- [ ] Price breakdown and cancellation policy
-- [ ] Mock payment: success, failure and pending
-- [ ] Booking confirmation and My Bookings
-- [ ] Cancel a booking and see the refund amount
+- [x] Search by destination, dates and hours
+- [x] Results as a map and a list, starting with a placeholder map
+- [x] Filters: price, walking distance, vehicle size and covered parking
+- [x] Space details: photos, rules, hours, price and approximate location
+- [x] Weekday and monthly pass selection
+- [x] Price breakdown and cancellation policy
+- [x] Mock payment: success, failure and pending
+- [x] Booking confirmation and My Bookings
+- [x] Cancel a booking and see the refund amount
 
 **Done when:** a driver can search, book, "pay" and cancel. The exact bay appears only after booking.
 
 ## Phase 3: Owner flow
 
-- [ ] Add a space: location, photos, size and access instructions
-- [ ] Say who controls it: owner, landlord or society
-- [ ] Upload permission proof, using sample files only
-- [ ] Weekly availability, such as Monday to Friday, 11 am to 6 pm
-- [ ] Set a price and preview earnings after fees
-- [ ] Listing status: draft, in review, live, paused or rejected
-- [ ] Block dates and manage bookings
-- [ ] Earnings and payout history, using mock data
+- [x] Add a space: location, photos, size and access instructions
+- [x] Say who controls it: owner, landlord or society
+- [x] Upload permission proof, using sample files only
+- [x] Weekly availability, such as Monday to Friday, 11 am to 6 pm
+- [x] Set a price and preview earnings after fees
+- [x] Listing status: draft, in review, live, paused or rejected
+- [x] Block dates and manage bookings
+- [x] Earnings and payout history, using mock data
 
 **Done when:** an owner can submit a space, mock approval makes it live, and it appears in driver search. An owner cannot block a date that is already booked without cancelling it.
 
 ## Phase 4: Parking day
 
-- [ ] Active booking screen with time remaining
-- [ ] Entry QR code and backup OTP
-- [ ] Entry and exit photos
-- [ ] Directions to the entrance
-- [ ] Extend a booking if the space is free
-- [ ] Reminders 60 and 15 minutes before the end
-- [ ] Overstay screen with 10-minute grace and late fees
-- [ ] "Space is blocked" flow: backup space or refund
-- [ ] Owner's early-return notice
-- [ ] Report a problem, add photos and track the case
-- [ ] Ratings after completion
+- [x] Active booking screen with time remaining
+- [x] Entry QR code and backup OTP
+- [x] Entry and exit photos
+- [x] Directions to the entrance
+- [x] Extend a booking if the space is free
+- [x] Reminders 60 and 15 minutes before the end
+- [x] Overstay screen with 10-minute grace and late fees
+- [x] "Space is blocked" flow: backup space or refund
+- [x] Owner's early-return notice
+- [x] Report a problem, add photos and track the case
+- [x] Ratings after completion
 
 **Done when:** every booking state can be demonstrated: confirmed, checked in, completed, cancelled, no-show, overstayed and disputed.
 
 ## Phase 5: Device features and testing
 
-- [ ] Real map, place search and current location, with restricted map keys
-- [ ] Camera, photo compression and permission-denied screens
-- [ ] Local notifications for reminders
-- [ ] Saved booking and entry code available offline
-- [ ] English and Hindi
-- [ ] Large text, screen-reader labels and good contrast
+- [x] Real map, place search and current location, with restricted map keys
+- [x] Camera, photo compression and permission-denied screens
+- [x] Local notifications for reminders
+- [x] Saved booking and entry code available offline
+- [x] English and Hindi
+- [x] Large text, screen-reader labels and good contrast
 - [ ] Testing on low-cost Android phones and small screens
-- [ ] Automated tests for pricing, dates and the main journeys
+- [x] Automated tests for pricing, dates and the main journeys
 - [ ] Usability test with 5 drivers and 5 owners
 - [ ] Freeze the API contract for Phase 6
 
@@ -161,7 +168,7 @@ Build these in order. Move one repository at a time from mock to live.
 | Mock data hides real failures | Mocks include delays, errors and booking conflicts |
 | Payments or OTP approval cause delays | Apply for provider accounts during Phase 4, integrate in Phase 6 |
 | Phase 6 becomes too large | Six smaller steps, each tested before the next |
-| No real customers until the end | Run the manual WhatsApp and UPI trial from the README alongside Phases 0–3 |
+| No real customers until the end | Run the manual WhatsApp and UPI trial from the product plan alongside Phases 0–3 |
 
 ## Not in the first release
 
