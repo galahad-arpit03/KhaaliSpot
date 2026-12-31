@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://galahad-arpit03.github.io/KhaaliSpot/sitemap.xml
