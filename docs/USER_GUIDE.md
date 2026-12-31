@@ -17,6 +17,8 @@ For anyone trying the KhaaliSpot preview. Nothing here costs money or books a re
 3. Add a vehicle, such as `MH02AB1234`, and tap **Pay**.
 4. Your booking shows the QR code, a four-digit code and the exact bay.
 
+On Android, tap **Allow alarms** on the booking if you see it. Without it, Android can deliver reminders up to an hour late.
+
 ## Try a parking day without waiting
 
 Open **Profile, then Preview tools**. These buttons move the app's clock, not your phone's.

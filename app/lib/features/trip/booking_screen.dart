@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/l10n.dart';
 import '../../core/providers.dart';
+import '../../core/reminders.dart';
 import '../../core/rules.dart';
 import '../../core/theme.dart';
 import '../../models/models.dart';
@@ -134,6 +135,32 @@ class _Booking extends ConsumerWidget {
             ),
           ),
         ],
+        if (day != null &&
+            b.mineAsDriver &&
+            ref.watch(onTimeProvider).valueOrNull == false)
+          Panel(
+            color: Ks.kerbSoft,
+            child: Column(
+              children: [
+                Text(
+                  context.tr(
+                    'Reminders may come late on this phone. Allow alarms to get them on time and avoid late fees.',
+                    'इस फ़ोन पर रिमाइंडर देर से आ सकते हैं। समय पर पाने और शुल्क से बचने के लिए अलार्म की अनुमति दें।',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                ActionButton(
+                  outlined: true,
+                  icon: Icons.alarm,
+                  label: context.tr('Allow alarms', 'अलार्म की अनुमति दें'),
+                  onPressed: () async {
+                    await ref.read(remindersProvider).askOnTime();
+                    ref.invalidate(onTimeProvider);
+                  },
+                ),
+              ],
+            ),
+          ),
         if (status == BookingStatus.disputed ||
             (parked && b.issues.any((i) => i.open)))
           Notice(

@@ -60,6 +60,27 @@ class Reminders {
     }
   }
 
+  AndroidFlutterLocalNotificationsPlugin? get _android => _plugin
+      .resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin
+      >();
+
+  /// Without this permission Android may deliver a reminder an hour late.
+  /// Other platforms are always on time, or have no reminders.
+  Future<bool> onTime() async {
+    if (!await _init()) return true;
+    try {
+      return await _android?.canScheduleExactNotifications() ?? true;
+    } catch (_) {
+      return true;
+    }
+  }
+
+  Future<void> askOnTime() async {
+    if (!await _init()) return;
+    await _android?.requestExactAlarmsPermission();
+  }
+
   /// Runs one at a time, so a slow update cannot overwrite a newer one.
   Future<void> sync(
     List<Booking> bookings,
@@ -75,6 +96,7 @@ class Reminders {
     if (!await _init()) return;
     try {
       await _plugin.cancelAll();
+      final exact = await onTime();
       final now = DateTime.now();
       final slots = <(DateTime, int)>[];
       for (final b in bookings) {
@@ -97,7 +119,9 @@ class Reminders {
         await _plugin.zonedSchedule(
           id: i,
           scheduledDate: tz.TZDateTime.from(at, tz.UTC),
-          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          androidScheduleMode: exact
+              ? AndroidScheduleMode.exactAllowWhileIdle
+              : AndroidScheduleMode.inexactAllowWhileIdle,
           title: hindi
               ? 'पार्किंग $before मिनट में खत्म होगी'
               : 'Parking ends in $before minutes',
@@ -123,9 +147,15 @@ class Reminders {
 
 final remindersProvider = Provider<Reminders>((_) => Reminders());
 
+final onTimeProvider = FutureProvider<bool>(
+  (ref) => ref.watch(remindersProvider).onTime(),
+);
+
 final reminderSyncProvider = Provider<void>((ref) {
   final bookings = ref.watch(driverBookingsProvider).valueOrNull;
   final hindi = ref.watch(localeProvider).languageCode == 'hi';
+  // Schedules again after the permission changes.
+  ref.watch(onTimeProvider);
   if (bookings == null) return;
   ref
       .read(remindersProvider)
