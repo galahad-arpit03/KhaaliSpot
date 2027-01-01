@@ -48,7 +48,7 @@ flutter test
 | Folder | Contents |
 |---|---|
 | [app](app) | Flutter app for Android, iOS and web |
-| [website](website) | Website. Edit `build.py`, then run `python3 build.py` |
+| [website](website) | Website. Edit the pages in `src`, then run `python3 build.py` |
 | [brand](brand) | Logo files |
 | [docs](docs) | [Product plan](docs/PRODUCT_PLAN.md), [app phases](docs/MOBILE_APP_PLAN.md), [user guide](docs/USER_GUIDE.md), [developer guide](docs/DEVELOPER_GUIDE.md), [API contract](docs/API_CONTRACT.md) |
 

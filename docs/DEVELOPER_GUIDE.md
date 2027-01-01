@@ -56,6 +56,8 @@ cd website && python3 build.py
 cd ../app && flutter build web --release --base-href /KhaaliSpot/app/
 ```
 
-The `gh-pages` branch holds the published files: the contents of `website`, plus `app/build/web` as `app`.
+Page text is in `website/src`. The shared header, footer and page titles are in `build.py`. The calculators in `tools.js` repeat the rules in `app/lib/core/rules.dart`, so change both together.
+
+The `gh-pages` branch holds the published files: the contents of `website` without `src` and `build.py`, plus `app/build/web` as `app`.
 
 To receive contact messages by email instead of public GitHub posts, set `EMAIL` in `website/contact.js`.

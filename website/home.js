@@ -1,16 +1,18 @@
 (() => {
   const $ = (id) => document.getElementById(id);
-  const rupees = (n) => '₹' + Math.round(n).toLocaleString('en-IN');
 
   // One bay through one day. Minutes since midnight.
-  const LEAVE = 600, FREE = 660, END = 1050, HOME = 1080, MOVE = 34;
+  const LEAVE = 600, FREE = 660, END = 1050, HOME = 1080, BAY = 920;
   const clamp = (v) => Math.min(1, Math.max(0, v));
-  const ease = (t) => t * t * (3 - 2 * t);
+  const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+  // [minute, top of sky, bottom of sky]
+  const SKY = [[360, [255, 205, 178], [255, 238, 214]], [500, [191, 224, 255], [234, 245, 255]], [960, [176, 216, 255], [232, 245, 255]], [1090, [255, 178, 138], [255, 228, 190]], [1200, [176, 166, 238], [255, 200, 190]]];
+  const TRAINS = [430, 620, 790, 960, 1110];
 
-  // 0 is parked, 1 is out of view. dir 1 drives off to the right.
-  const place = (el, out, dir) => {
-    const down = ease(clamp(out / 0.42)), turn = ease(clamp((out - 0.22) / 0.33)), along = clamp((out - 0.38) / 0.62);
-    el.setAttribute('transform', `translate(${600 + dir * (along ** 1.5 * 1150 + turn * 40)} ${128 + down * 186}) rotate(${-dir * turn * 90})`);
+  const drive = (el, out) => {
+    const t = clamp(out);
+    el.setAttribute('transform', `translate(${BAY - t * t * (3 - 2 * t) * 1100} 560)`);
+    el.style.visibility = t === 1 ? 'hidden' : '';
   };
   const says = (m) => {
     if (m < LEAVE) return 'You’re home. Your car is in your bay.';
@@ -19,12 +21,21 @@
     if (m < HOME) return 'The booking has ended. Your bay is clear.';
     return 'You’re home, and so is your car. You earned ₹105.';
   };
-  const time = $('time'), play = $('play');
+  const time = $('time'), play = $('play'), hero = $('hero');
   const show = (m) => {
-    place($('owner'), m < 840 ? (m - LEAVE) / MOVE : (HOME - m) / MOVE, 1);
-    place($('guest'), m < 840 ? (FREE - m) / MOVE : (m - END) / MOVE, -1);
-    const h = Math.floor(m / 60), mm = String(Math.floor(m % 60 / 5) * 5).padStart(2, '0');
-    const label = `${h % 12 || 12}:${mm} ${h < 12 ? 'am' : 'pm'}`;
+    drive($('owner'), m < 840 ? (m - LEAVE) / 30 : (HOME - m) / 24);
+    drive($('guest'), m < 840 ? (FREE - m) / 26 : (m - END) / 20);
+    const i = Math.max(1, SKY.findIndex((s) => s[0] >= m)), a = SKY[i - 1], b = SKY[i], t = clamp((m - a[0]) / (b[0] - a[0]));
+    hero.style.setProperty('--air', `rgb(${mix(a[1], b[1], t)})`);
+    hero.style.setProperty('--low', `rgb(${mix(a[2], b[2], t)})`);
+    hero.classList.toggle('lit', m < 400 || m > 1085);
+    const sun = (m - 360) / 800;
+    $('sunny').setAttribute('transform', `translate(${sun * sun * 400 - 60} ${(sun - 0.5) ** 2 * 1300 - 30})`);
+    const train = TRAINS.find((s) => m >= s && m < s + 50);
+    $('train').setAttribute('transform', `translate(${train ? -260 + (m - train) * 24 : -400} 0)`);
+    $('tag').textContent = m >= FREE - 4 && m < END ? 'Booked' : m >= LEAVE + 10 && m < HOME - 4 ? 'Free' : 'Yours';
+    const shown = Math.floor(m / 5) * 5, h = Math.floor(shown / 60);
+    const label = `${h % 12 || 12}:${String(shown % 60).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`;
     $('clock').textContent = label;
     const text = says(m);
     if ($('now').textContent !== text) $('now').textContent = text;
@@ -37,9 +48,9 @@
     if (!playing) return;
     if (visible && last) {
       // Slow down around the moments when a car moves.
-      const busy = [LEAVE, FREE - MOVE, END, HOME - MOVE].some((s) => minute > s - 4 && minute < s + MOVE + 4);
-      minute += Math.min(t - last, 60) / 1000 * (busy ? 24 : 95);
-      if (minute >= 1380) minute = 360;
+      const busy = [LEAVE, FREE - 26, END, HOME - 24].some((s) => minute > s - 4 && minute < s + 32);
+      minute += Math.min(t - last, 60) / 1000 * (busy ? 16 : 70);
+      if (minute >= 1200) minute = 360;
       show(minute);
     }
     last = t;
@@ -53,23 +64,17 @@
   };
   play.addEventListener('click', () => setPlaying(!playing));
   time.addEventListener('input', () => { setPlaying(false); minute = +time.value; show(minute); });
-  new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(document.querySelector('.scene'));
+  new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(hero);
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (still) minute = 780;
   show(minute);
   setPlaying(!still);
 
-  // Same split as the app: 20% platform, 10% society, the rest to the owner.
-  const calc = () => {
-    const price = +$('price').value, days = +$('days').value, soc = $('soc').checked;
-    const fee = Math.round(price * 0.2), share = soc ? Math.round(price * 0.1) : 0, own = price - fee - share;
-    $('priceOut').textContent = rupees(price);
-    $('daysOut').textContent = days;
-    $('total').textContent = $('s1').textContent = rupees(own * days);
-    $('s2').textContent = rupees(share * days);
-    $('s3').textContent = rupees(fee * days);
-    $('b1').style.flexGrow = own; $('b2').style.flexGrow = share; $('b3').style.flexGrow = fee;
-  };
-  ['price', 'days', 'soc'].forEach((id) => $(id).addEventListener('input', calc));
-  calc();
+  // App tour
+  const tabs = [...document.querySelectorAll('#tour button')];
+  tabs.forEach((tab) => tab.addEventListener('click', () => {
+    tabs.forEach((x) => x.setAttribute('aria-pressed', x === tab));
+    $('tourImg').src = `assets/app-${tab.dataset.img}.webp`;
+    $('tourImg').alt = tab.dataset.alt;
+  }));
 })();

@@ -1,0 +1,54 @@
+<section class="intro"><div class="wrap"><div><h1>Park near work, in the same spot each day</h1><p class="lede">Homes empty out just as offices fill up. Book one of those bays for your working hours and stop circling.</p><div class="btns"><a class="btn sun" href="app/">Find a sample bay</a><a class="btn line" href="#late">See late fees</a></div></div><svg class="art" viewBox="0 0 640 420" aria-hidden="true"><g fill="#3a5bd6"><path d="M40 360V150h96v210zM150 360V90h110v270zM276 360V190h84v170zM372 360V60h120v300zM506 360V160h110v200z"/></g><g stroke="#ffdf7a" stroke-width="9"><path d="M54 180h68" stroke-dasharray="14 12"/><path d="M54 214h68" stroke-dasharray="14 12"/><path d="M54 248h68" stroke-dasharray="14 12"/><path d="M54 282h68" stroke-dasharray="14 12"/><path d="M54 316h68" stroke-dasharray="14 12"/><path d="M166 120h80" stroke-dasharray="14 12"/><path d="M166 154h80" stroke-dasharray="14 12"/><path d="M166 188h80" stroke-dasharray="14 12"/><path d="M166 222h80" stroke-dasharray="14 12"/><path d="M166 256h80" stroke-dasharray="14 12"/><path d="M166 290h80" stroke-dasharray="14 12"/><path d="M166 324h80" stroke-dasharray="14 12"/><path d="M388 90h90" stroke-dasharray="14 12"/><path d="M388 124h90" stroke-dasharray="14 12"/><path d="M388 158h90" stroke-dasharray="14 12"/><path d="M388 192h90" stroke-dasharray="14 12"/><path d="M388 226h90" stroke-dasharray="14 12"/><path d="M388 260h90" stroke-dasharray="14 12"/><path d="M388 294h90" stroke-dasharray="14 12"/><path d="M388 328h90" stroke-dasharray="14 12"/><path d="M522 190h80" stroke-dasharray="14 12"/><path d="M522 224h80" stroke-dasharray="14 12"/><path d="M522 258h80" stroke-dasharray="14 12"/><path d="M522 292h80" stroke-dasharray="14 12"/><path d="M522 326h80" stroke-dasharray="14 12"/></g><path d="M535.0 150h10v212h-10z" fill="#8b9cc8"/><path d="M450 70h180v84H450z" fill="#fff"/><path d="M456 76h168v72H456z" fill="#ffc52e"/><text x="540.0" y="128" text-anchor="middle" font-size="40" font-weight="800" fill="#0b1742">P 2 min</text><g transform="translate(230 -704.0) scale(1.9)"><g transform="translate(0 560)"><ellipse cx="0" cy="1" rx="66" ry="5" fill="#0b1742" opacity=".3"/><path d="M-64-14c0-14 5-21 20-24l16-20c4-5 9-7 16-7h22c9 0 15 3 20 9l13 16c14 2 21 9 21 20v9c0 4-3 6-7 6H-58c-4 0-6-3-6-9z" fill="#ffc52e"/><path d="M-64-14c0 6 2 9 6 9H57c4 0 7-2 7-6v-6z" fill="#e0a300"/><path d="M-22-41l10-13c2-3 5-4 9-4h3v17zM6-58h6c6 0 9 1 12 5l10 12H6z" fill="#dff1ff"/><path d="M-63-27h9v6h-9z" fill="#fff3c2"/><path d="M58-28h6v7h-6z" fill="#ff6b4a"/><g fill="#0b1742"><circle cx="-36" cy="-7" r="12"/><circle cx="36" cy="-7" r="12"/></g><g fill="#c9d6ee"><circle cx="-36" cy="-7" r="5"/><circle cx="36" cy="-7" r="5"/></g></g></g><path d="M0 360h640v60H0z" fill="#0b1742"/><path d="M0 360h640v8H0z" fill="#dbe6fb"/></svg></div></section>
+
+<section class="sec"><div class="wrap">
+<h2>Three ways to book</h2>
+<p class="lede">Each is for one vehicle in one bay. The price is the same per day, so a longer pass just saves you booking again.</p>
+<div class="field short"><label for="rate"><span>Bay price per day</span><output id="rateOut" for="rate">₹150</output></label><input id="rate" type="range" min="50" max="400" step="10" value="150"></div>
+<div class="passes">
+<div><h3>One day</h3><output id="p1">₹150</output><p>For a meeting, a hospital visit or a day at the market.</p></div>
+<div><h3>5-day pass</h3><output id="p5">₹750</output><p>The next five days the bay is free. Weekends and blocked days are skipped.</p></div>
+<div><h3>Monthly pass</h3><output id="p22">₹3,300</output><p>22 free days, about a month of weekdays. Made for the daily commute.</p></div>
+</div></div></section>
+
+<section class="sec sky"><div class="wrap withphone"><div>
+<h2>On the day</h2>
+<ol class="big">
+<li><h3>Get directions</h3><p>After booking you see the bay number, entry instructions and the exact spot. One tap opens your maps app.</p></li>
+<li><h3>Show your code</h3><p>The guard scans the QR code or takes the four digits. Check-in opens 15 minutes before your start time.</p></li>
+<li><h3>Take photos</h3><p>Photograph your car on the way in and out, so there’s a record if something is damaged.</p></li>
+<li><h3>Stay a little longer</h3><p>If the owner isn’t due yet, add 30 minutes free from the booking screen.</p></li>
+</ol></div>
+<div class="phone"><img src="assets/app-code.webp" alt="Booking screen with a QR code, a four-digit entry code and the bay number" width="600" height="1298" loading="lazy"></div>
+</div></section>
+
+<section class="sec" id="late"><div class="wrap">
+<h2>What running late costs</h2>
+<p class="lede">The owner needs the bay back, so fees climb quickly. Your first 10 minutes are free, and a day’s fee never passes ₹500.</p>
+<div class="late">
+<div><div class="field"><label for="mins"><span>Minutes late</span><output id="minsOut" for="mins">20</output></label><input id="mins" type="range" min="0" max="90" value="20"></div><p class="feeline">Late fee <output id="fee" aria-live="polite">₹50</output></p></div>
+<div class="bars" id="bars" role="img" aria-label="Late fee by minutes late: free up to 10, 50 rupees up to 25, 125 up to 40, 225 up to 55, 350 up to 70, then 500">
+<div style="--h:2%"><b>₹0</b><i></i><span>0–10</span></div><div style="--h:10%"><b>₹50</b><i></i><span>11–25</span></div><div style="--h:25%"><b>₹125</b><i></i><span>26–40</span></div><div style="--h:45%"><b>₹225</b><i></i><span>41–55</span></div><div style="--h:70%"><b>₹350</b><i></i><span>56–70</span></div><div style="--h:100%"><b>₹500</b><i></i><span>71+</span></div>
+</div></div></div></section>
+
+<section class="sec blue"><div class="wrap">
+<h2>If plans change</h2>
+<div class="scroll"><table class="stack"><thead><tr><th>What happened</th><th>What you get</th></tr></thead><tbody>
+<tr><td>You cancel 12 or more hours before a day starts</td><td>Full refund for that day</td></tr>
+<tr><td>You cancel later, before it starts</td><td>Half the price of that day</td></tr>
+<tr><td>You don’t turn up</td><td>No refund for that day</td></tr>
+<tr><td>Someone is in your bay</td><td>A nearby bay at no extra cost, or a full refund for the day plus ₹50 credit</td></tr>
+<tr><td>The owner blocks a day you booked</td><td>Full refund for that day</td></tr>
+<tr><td>The owner comes home early</td><td>Another bay, or a full refund if you haven’t parked</td></tr>
+</tbody></table></div>
+<p class="fine">On a longer pass, each unused day is worked out separately. A nearby bay depends on one being free. In the preview, all payments and refunds are pretend.</p>
+</div></section>
+
+<section class="sec"><div class="wrap">
+<h2>What you’d need</h2>
+<dl class="rows cols">
+<div><dt>A vehicle that fits</dt><dd>Add a bike, hatchback, sedan or SUV. Bays that are too small can’t be booked.</dd></div>
+<div><dt>An Indian number plate</dt><dd>State plates such as MH02AB1234 and BH-series plates both work.</dd></div>
+<div><dt>Licence and registration</dt><dd>Both will be checked before real bookings begin. The preview asks for neither, so please don’t enter real documents.</dd></div>
+</dl></div></section>
+
+<section class="sec sun"><div class="wrap ask"><h2>Where do you struggle to park?</h2><p class="lede">Name the office area, station or hospital. Enough drivers in one place is what brings bays to it.</p><a class="btn" href="contact.html?topic=driver">Suggest an area</a></div></section>
