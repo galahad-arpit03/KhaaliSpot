@@ -151,7 +151,7 @@ class ProfileTab extends ConsumerWidget {
         ),
         const SizedBox(height: 16),
         Text(
-          context.tr('KhaaliSpot preview 1.0.0', 'KhaaliSpot प्रीव्यू 1.0.0'),
+          context.tr('KhaaliSpot preview 1.0.1', 'KhaaliSpot प्रीव्यू 1.0.1'),
           style: t.bodySmall,
           textAlign: TextAlign.center,
         ),
