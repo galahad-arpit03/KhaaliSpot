@@ -1,4 +1,10 @@
-First public preview of KhaaliSpot: rent out your parking for the hours it sits empty, or find a bay near work.
+### Fixed in 1.0.1
+- Owner earnings no longer count days that were cancelled before they started
+
+Install it over 1.0.0. Your saved listings and bookings stay on the phone.
+
+### About KhaaliSpot
+Rent out your parking for the hours it sits empty, or find a bay near work.
 
 **This is a preview.** Listings are samples, payments are pretend, and everything stays on your device. You cannot book real parking yet.
 
