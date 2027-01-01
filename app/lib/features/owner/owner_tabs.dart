@@ -261,7 +261,7 @@ class EarningsTab extends ConsumerWidget {
         society: spaces[b.spaceId]?.societyShare ?? false,
       ).owner;
       for (final d in b.activeDays) {
-        if (b.movedDays.containsKey(d)) continue;
+        if (b.movedDays.containsKey(d) || !Rules.ownerPaidFor(b, d)) continue;
         if (!atMinute(d, b.endOn(d)).isAfter(now)) {
           earned += share;
           rows.add((d, b, share));

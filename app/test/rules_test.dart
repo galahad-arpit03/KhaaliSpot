@@ -46,6 +46,16 @@ void main() {
     });
   });
 
+  test('owners are not paid for refunded or cancelled days', () {
+    final b = booking();
+    expect(b.days.every((d) => Rules.ownerPaidFor(b, d)), isTrue);
+    final cancelled = b.copyWith(cancelledAt: DateTime(2030, 1, 7, 12));
+    expect(Rules.ownerPaidFor(cancelled, '2030-01-07'), isTrue);
+    expect(Rules.ownerPaidFor(cancelled, '2030-01-08'), isFalse);
+    final refunded = b.copyWith(refundedDays: {'2030-01-07'});
+    expect(Rules.ownerPaidFor(refunded, '2030-01-07'), isFalse);
+  });
+
   group('status', () {
     BookingStatus at(Booking b, int day, int h, [int m = 0]) =>
         Rules.status(b, DateTime(2030, 1, day, h, m));

@@ -58,6 +58,16 @@ class Rules {
     return math.min(total, math.max(0, b.paid - b.refund));
   }
 
+  /// Whether the owner is paid for [day]. Refunded days never count, nor do
+  /// days that had not started when the driver cancelled.
+  static bool ownerPaidFor(Booking b, String day) {
+    if (!b.activeDays.contains(day)) return false;
+    final cancelled = b.cancelledAt;
+    return cancelled == null ||
+        b.visits.containsKey(day) ||
+        !atMinute(day, b.startMinute).isAfter(cancelled);
+  }
+
   /// Refund for a single day that the driver could not use.
   static int dayRefund(Booking b) =>
       math.min(b.pricePerDay, math.max(0, b.paid - b.refund));
