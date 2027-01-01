@@ -1,0 +1,859 @@
+openapi: 3.1.0
+info:
+  title: KhaaliSpot API
+  version: 1.0.0-draft.1
+  description: |
+    Draft contract between the KhaaliSpot app and the Phase 6 backend.
+    Business rules and open decisions are in API_CONTRACT.md.
+servers:
+  - url: https://api.example.com/v1
+    description: Placeholder. No backend is running yet.
+security:
+  - bearer: []
+tags:
+  - name: Account
+  - name: Files
+  - name: Spaces
+  - name: Bookings
+  - name: Parking day
+
+paths:
+  /auth/code:
+    post:
+      tags: [Account]
+      operationId: requestCode
+      summary: Send a sign-in code by SMS
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone]
+              properties:
+                phone: { $ref: '#/components/schemas/Phone' }
+      responses:
+        '204': { description: Code sent. The reply is the same for new and existing numbers. }
+        default: { $ref: '#/components/responses/Error' }
+  /auth/verify:
+    post:
+      tags: [Account]
+      operationId: verifyCode
+      summary: Exchange a code for a session. Creates the account on first use.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone, code]
+              properties:
+                phone: { $ref: '#/components/schemas/Phone' }
+                code: { type: string, pattern: '^\d{6}$' }
+      responses:
+        '200':
+          description: Signed in
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Tokens'
+                  - type: object
+                    required: [user]
+                    properties:
+                      user: { $ref: '#/components/schemas/User' }
+        default: { $ref: '#/components/responses/Error' }
+  /auth/refresh:
+    post:
+      tags: [Account]
+      operationId: refreshSession
+      summary: Replace an expired access token. Each refresh token works once.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refreshToken]
+              properties:
+                refreshToken: { type: string }
+      responses:
+        '200':
+          description: New tokens
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Tokens' }
+        default: { $ref: '#/components/responses/Error' }
+  /auth/sign-out:
+    post:
+      tags: [Account]
+      operationId: signOut
+      summary: End this device's session
+      responses:
+        '204': { description: Signed out }
+        default: { $ref: '#/components/responses/Error' }
+  /me:
+    get:
+      tags: [Account]
+      operationId: getMe
+      summary: The signed-in user and their vehicles
+      responses:
+        '200':
+          description: Account
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Account' }
+        default: { $ref: '#/components/responses/Error' }
+    patch:
+      tags: [Account]
+      operationId: updateMe
+      summary: Change the display name
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name]
+              properties:
+                name: { type: string, minLength: 1, maxLength: 50 }
+      responses:
+        '200':
+          description: Updated user
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        default: { $ref: '#/components/responses/Error' }
+    delete:
+      tags: [Account]
+      operationId: deleteMe
+      summary: Ask for the account to be deleted
+      responses:
+        '202': { description: Accepted. Refused with notAllowed while a booking is unfinished. }
+        default: { $ref: '#/components/responses/Error' }
+  /me/vehicles:
+    post:
+      tags: [Account]
+      operationId: addVehicle
+      summary: Add a vehicle
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [number, size]
+              properties:
+                number: { $ref: '#/components/schemas/Plate' }
+                size: { $ref: '#/components/schemas/VehicleSize' }
+      responses:
+        '201':
+          description: Added
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Vehicle' }
+        default: { $ref: '#/components/responses/Error' }
+  /me/vehicles/{vehicleId}:
+    delete:
+      tags: [Account]
+      operationId: removeVehicle
+      summary: Remove a vehicle. Existing bookings keep its number.
+      parameters:
+        - { name: vehicleId, in: path, required: true, schema: { type: string } }
+      responses:
+        '204': { description: Removed }
+        default: { $ref: '#/components/responses/Error' }
+  /me/spaces:
+    get:
+      tags: [Spaces]
+      operationId: mySpaces
+      summary: Spaces the user has listed, newest first
+      responses:
+        '200':
+          description: Spaces
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Space' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /files:
+    post:
+      tags: [Files]
+      operationId: uploadFile
+      summary: Upload a photo or permission letter, then send its ID elsewhere
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [purpose, file]
+              properties:
+                purpose:
+                  type: string
+                  enum: [spacePhoto, visitPhoto, issuePhoto, permissionProof]
+                file:
+                  type: string
+                  format: binary
+                  description: JPEG up to 5 MB. Permission proof may also be a PDF.
+      responses:
+        '201':
+          description: Stored privately
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id]
+                properties:
+                  id: { type: string }
+        default: { $ref: '#/components/responses/Error' }
+
+  /spaces:
+    post:
+      tags: [Spaces]
+      operationId: submitSpace
+      summary: Submit a space for review
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NewSpace' }
+      responses:
+        '201':
+          description: Saved with status inReview
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Space' }
+        default: { $ref: '#/components/responses/Error' }
+  /spaces/search:
+    get:
+      tags: [Spaces]
+      operationId: searchSpaces
+      summary: Live spaces that fit the whole request, nearest first
+      parameters:
+        - { name: lat, in: query, required: true, schema: { type: number, minimum: -90, maximum: 90 } }
+        - { name: lng, in: query, required: true, schema: { type: number, minimum: -180, maximum: 180 } }
+        - { $ref: '#/components/parameters/From' }
+        - { $ref: '#/components/parameters/StartMinute' }
+        - { $ref: '#/components/parameters/EndMinute' }
+        - { $ref: '#/components/parameters/Pass' }
+        - { name: size, in: query, required: true, schema: { $ref: '#/components/schemas/VehicleSize' } }
+        - { name: maxPrice, in: query, schema: { type: integer, minimum: 1, default: 400 } }
+        - { name: maxWalkMinutes, in: query, schema: { type: integer, minimum: 1, maximum: 30, default: 20 } }
+        - { name: coveredOnly, in: query, schema: { type: boolean, default: false } }
+      responses:
+        '200':
+          description: Up to 50 results. An empty list is a normal answer.
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 50
+                items: { $ref: '#/components/schemas/SpaceResult' }
+        default: { $ref: '#/components/responses/Error' }
+  /spaces/{spaceId}:
+    parameters: [{ $ref: '#/components/parameters/SpaceId' }]
+    get:
+      tags: [Spaces]
+      operationId: getSpace
+      summary: One space. Private fields depend on who is asking.
+      responses:
+        '200':
+          description: Space
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Space' }
+        default: { $ref: '#/components/responses/Error' }
+    patch:
+      tags: [Spaces]
+      operationId: updateSpace
+      summary: Change the price, pause or resume. Owner only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                pricePerDay: { $ref: '#/components/schemas/Price' }
+                status:
+                  type: string
+                  enum: [live, paused]
+                  description: Allowed only between live and paused. Review decisions are made by staff.
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Space' }
+        default: { $ref: '#/components/responses/Error' }
+  /spaces/{spaceId}/quote:
+    get:
+      tags: [Spaces]
+      operationId: quoteSpace
+      summary: Days and price for a pass, before paying
+      parameters:
+        - { $ref: '#/components/parameters/SpaceId' }
+        - { $ref: '#/components/parameters/From' }
+        - { $ref: '#/components/parameters/StartMinute' }
+        - { $ref: '#/components/parameters/EndMinute' }
+        - { $ref: '#/components/parameters/Pass' }
+      responses:
+        '200':
+          description: Quote. It does not hold the space.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Quote' }
+        default: { $ref: '#/components/responses/Error' }
+  /spaces/{spaceId}/blocked-days/{day}:
+    parameters:
+      - { $ref: '#/components/parameters/SpaceId' }
+      - { $ref: '#/components/parameters/Day' }
+    put:
+      tags: [Spaces]
+      operationId: blockDay
+      summary: Block a day. Owner only.
+      parameters:
+        - name: cancelBooking
+          in: query
+          description: Without this, a booked day is refused with dayBooked.
+          schema: { type: boolean, default: false }
+      responses:
+        '204': { description: 'Blocked, and any booking for that day refunded' }
+        default: { $ref: '#/components/responses/Error' }
+    delete:
+      tags: [Spaces]
+      operationId: unblockDay
+      summary: Open a blocked day again. Owner only.
+      responses:
+        '204': { description: Open }
+        default: { $ref: '#/components/responses/Error' }
+
+  /bookings:
+    get:
+      tags: [Bookings]
+      operationId: listBookings
+      summary: Bookings as a driver, or on the user's own spaces
+      parameters:
+        - { name: role, in: query, required: true, schema: { type: string, enum: [driver, owner] } }
+      responses:
+        '200':
+          description: Paid bookings, newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Booking' }
+        default: { $ref: '#/components/responses/Error' }
+    post:
+      tags: [Bookings]
+      operationId: createBooking
+      summary: Hold the days and start payment
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NewBooking' }
+      responses:
+        '201':
+          description: Days held until the payment expires, or booked if credit covers it all
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Payment' }
+        default: { $ref: '#/components/responses/Error' }
+  /payments/{paymentId}:
+    get:
+      tags: [Bookings]
+      operationId: getPayment
+      summary: Payment result, as confirmed by the payment provider
+      parameters:
+        - { name: paymentId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Payment
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Payment' }
+        default: { $ref: '#/components/responses/Error' }
+  /bookings/{bookingId}:
+    get:
+      tags: [Bookings]
+      operationId: getBooking
+      summary: One booking, for its driver or the space owner
+      parameters: [{ $ref: '#/components/parameters/BookingId' }]
+      responses:
+        '200': { $ref: '#/components/responses/Booking' }
+        default: { $ref: '#/components/responses/Error' }
+  /bookings/{bookingId}/cancel:
+    post:
+      tags: [Bookings]
+      operationId: cancelBooking
+      summary: Cancel all unused days. Driver only.
+      parameters: [{ $ref: '#/components/parameters/BookingId' }]
+      responses:
+        '200': { $ref: '#/components/responses/Refund' }
+        default: { $ref: '#/components/responses/Error' }
+  /bookings/{bookingId}/rating:
+    put:
+      tags: [Bookings]
+      operationId: rateBooking
+      summary: Rate a completed booking. Driver only.
+      parameters: [{ $ref: '#/components/parameters/BookingId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [stars]
+              properties:
+                stars: { type: integer, minimum: 1, maximum: 5 }
+      responses:
+        '204': { description: Saved }
+        default: { $ref: '#/components/responses/Error' }
+  /bookings/{bookingId}/issues:
+    post:
+      tags: [Bookings]
+      operationId: reportIssue
+      summary: Report a problem. Staff resolve it.
+      parameters:
+        - { $ref: '#/components/parameters/BookingId' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type, note, photoIds]
+              properties:
+                type: { $ref: '#/components/schemas/IssueType' }
+                note: { type: string, maxLength: 500 }
+                photoIds: { $ref: '#/components/schemas/FileIds' }
+      responses:
+        '201': { $ref: '#/components/responses/Booking' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /bookings/{bookingId}/days/{day}/check-in:
+    post:
+      tags: [Parking day]
+      operationId: checkIn
+      summary: Record arrival. Driver only.
+      parameters:
+        - { $ref: '#/components/parameters/BookingId' }
+        - { $ref: '#/components/parameters/Day' }
+      requestBody: { $ref: '#/components/requestBodies/Photos' }
+      responses:
+        '200': { $ref: '#/components/responses/Booking' }
+        default: { $ref: '#/components/responses/Error' }
+  /bookings/{bookingId}/days/{day}/check-out:
+    post:
+      tags: [Parking day]
+      operationId: checkOut
+      summary: Record departure and any late fee. Driver only.
+      parameters:
+        - { $ref: '#/components/parameters/BookingId' }
+        - { $ref: '#/components/parameters/Day' }
+      requestBody: { $ref: '#/components/requestBodies/Photos' }
+      responses:
+        '200':
+          description: Left. The fee is also stored on the visit.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [lateFee]
+                properties:
+                  lateFee: { $ref: '#/components/schemas/Rupees' }
+        default: { $ref: '#/components/responses/Error' }
+  /bookings/{bookingId}/days/{day}/extensions:
+    post:
+      tags: [Parking day]
+      operationId: extendDay
+      summary: Stay longer while parked. Driver only.
+      parameters:
+        - { $ref: '#/components/parameters/BookingId' }
+        - { $ref: '#/components/parameters/Day' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [minutes]
+              properties:
+                minutes: { type: integer, enum: [30] }
+      responses:
+        '200': { $ref: '#/components/responses/Booking' }
+        default: { $ref: '#/components/responses/Error' }
+  /bookings/{bookingId}/days/{day}/backups:
+    get:
+      tags: [Parking day]
+      operationId: listBackups
+      summary: Up to three free spaces nearby. Driver only.
+      parameters:
+        - { $ref: '#/components/parameters/BookingId' }
+        - { $ref: '#/components/parameters/Day' }
+      responses:
+        '200':
+          description: Nearest first. May be empty.
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 3
+                items: { $ref: '#/components/schemas/SpaceResult' }
+        default: { $ref: '#/components/responses/Error' }
+  /bookings/{bookingId}/days/{day}/move:
+    post:
+      tags: [Parking day]
+      operationId: moveDay
+      summary: Move one day to a backup space at no extra cost. Driver only.
+      parameters:
+        - { $ref: '#/components/parameters/BookingId' }
+        - { $ref: '#/components/parameters/Day' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [spaceId]
+              properties:
+                spaceId: { type: string }
+      responses:
+        '200': { $ref: '#/components/responses/Booking' }
+        default: { $ref: '#/components/responses/Error' }
+  /bookings/{bookingId}/days/{day}/refund:
+    post:
+      tags: [Parking day]
+      operationId: refundDay
+      summary: Give up one unusable day for a full refund. Driver only.
+      parameters:
+        - { $ref: '#/components/parameters/BookingId' }
+        - { $ref: '#/components/parameters/Day' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, enum: [spaceBlocked, ownerEarlyReturn] }
+                photoIds: { $ref: '#/components/schemas/FileIds' }
+      responses:
+        '200': { $ref: '#/components/responses/Refund' }
+        default: { $ref: '#/components/responses/Error' }
+  /bookings/{bookingId}/days/{day}/early-return:
+    put:
+      tags: [Parking day]
+      operationId: returnEarly
+      summary: Tell the driver the owner is coming back early. Owner only.
+      parameters:
+        - { $ref: '#/components/parameters/BookingId' }
+        - { $ref: '#/components/parameters/Day' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [minute]
+              properties:
+                minute: { $ref: '#/components/schemas/Minute' }
+      responses:
+        '204': { description: Driver notified }
+        default: { $ref: '#/components/responses/Error' }
+
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer }
+
+  parameters:
+    SpaceId: { name: spaceId, in: path, required: true, schema: { type: string } }
+    BookingId: { name: bookingId, in: path, required: true, schema: { type: string } }
+    Day: { name: day, in: path, required: true, schema: { $ref: '#/components/schemas/Day' } }
+    From:
+      name: from
+      in: query
+      required: true
+      description: First day wanted
+      schema: { $ref: '#/components/schemas/Day' }
+    StartMinute: { name: startMinute, in: query, required: true, schema: { $ref: '#/components/schemas/Minute' } }
+    EndMinute: { name: endMinute, in: query, required: true, schema: { $ref: '#/components/schemas/Minute' } }
+    Pass: { name: pass, in: query, required: true, schema: { $ref: '#/components/schemas/PassType' } }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: A new UUID for each user action, reused when that action is retried.
+      schema: { type: string, format: uuid }
+
+  requestBodies:
+    Photos:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [photoIds]
+            properties:
+              photoIds: { $ref: '#/components/schemas/FileIds' }
+
+  responses:
+    Booking:
+      description: Current booking
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Booking' }
+    Refund:
+      description: Refund started
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [refund, creditAdded]
+            properties:
+              refund: { $ref: '#/components/schemas/Rupees' }
+              creditAdded: { $ref: '#/components/schemas/Rupees' }
+    Error:
+      description: Any failure
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+
+  schemas:
+    Phone: { type: string, pattern: '^[6-9]\d{9}$', examples: ['9876543210'] }
+    Plate:
+      type: string
+      pattern: '^([A-Z]{2}\d{1,2}[A-Z]{0,3}\d{4}|\d{2}BH\d{4}[A-Z]{1,2})$'
+      examples: [MH02AB1234]
+    Day:
+      type: string
+      format: date
+      description: Calendar day in India
+      examples: ['2027-01-11']
+    Minute:
+      type: integer
+      minimum: 0
+      maximum: 1439
+      description: Minutes after midnight in India. 660 is 11:00 am.
+    Rupees: { type: integer, minimum: 0, description: Whole rupees }
+    Price: { type: integer, minimum: 50, maximum: 400, description: Whole rupees per day }
+    FileIds: { type: array, maxItems: 6, items: { type: string } }
+    VehicleSize: { type: string, enum: [bike, hatchback, sedan, suv] }
+    PassType: { type: string, enum: [day, week, month] }
+    SpaceType: { type: string, enum: [house, society, office] }
+    Controller: { type: string, enum: [owner, landlord, society] }
+    PaymentMethod: { type: string, enum: [upi, card] }
+    IssueType: { type: string, enum: [blocked, damage, access, other] }
+
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          enum:
+            - invalidRequest
+            - wrongCode
+            - signedOut
+            - notAllowed
+            - notFound
+            - spaceTaken
+            - dayBooked
+            - tooManyRequests
+            - serverError
+        message: { type: string, description: For logs. The app shows its own translated text. }
+    Tokens:
+      type: object
+      required: [accessToken, refreshToken, expiresIn]
+      properties:
+        accessToken: { type: string }
+        refreshToken: { type: string }
+        expiresIn: { type: integer, description: Seconds until the access token expires }
+    User:
+      type: object
+      required: [phone, name, credit, verified]
+      properties:
+        phone: { $ref: '#/components/schemas/Phone' }
+        name: { type: string }
+        credit: { $ref: '#/components/schemas/Rupees' }
+        verified: { type: boolean, readOnly: true }
+    Vehicle:
+      type: object
+      required: [id, number, size]
+      properties:
+        id: { type: string }
+        number: { $ref: '#/components/schemas/Plate' }
+        size: { $ref: '#/components/schemas/VehicleSize' }
+    Account:
+      type: object
+      required: [user, vehicles]
+      properties:
+        user: { $ref: '#/components/schemas/User' }
+        vehicles: { type: array, items: { $ref: '#/components/schemas/Vehicle' } }
+
+    SpaceDetails:
+      type: object
+      required: [title, area, bay, access, lat, lng, type, controller, maxSize, covered, pricePerDay, weekdays, startMinute, returnMinute]
+      properties:
+        title: { type: string, minLength: 3, maxLength: 50 }
+        area: { type: string }
+        bay: { type: string, description: Empty unless the caller may see it }
+        access: { type: string, description: Entry instructions. Empty unless the caller may see them. }
+        lat: { type: number, description: Rounded unless the caller may see the exact point }
+        lng: { type: number, description: Rounded unless the caller may see the exact point }
+        type: { $ref: '#/components/schemas/SpaceType' }
+        controller: { $ref: '#/components/schemas/Controller' }
+        maxSize: { $ref: '#/components/schemas/VehicleSize' }
+        covered: { type: boolean }
+        pricePerDay: { $ref: '#/components/schemas/Price' }
+        weekdays:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items: { type: integer, minimum: 1, maximum: 7 }
+          description: Monday is 1
+        startMinute: { $ref: '#/components/schemas/Minute' }
+        returnMinute:
+          allOf: [{ $ref: '#/components/schemas/Minute' }]
+          description: When the owner needs the space. Drivers must leave 30 minutes earlier.
+    NewSpace:
+      allOf:
+        - $ref: '#/components/schemas/SpaceDetails'
+        - type: object
+          required: [photoIds]
+          properties:
+            photoIds: { $ref: '#/components/schemas/FileIds' }
+            proofId:
+              type: string
+              description: Permission letter. Required unless controller is owner.
+    Space:
+      allOf:
+        - $ref: '#/components/schemas/SpaceDetails'
+        - type: object
+          required: [id, status, blockedDays, photos, rating, ratingCount, mine]
+          properties:
+            id: { type: string }
+            status: { type: string, enum: [inReview, live, paused, rejected] }
+            blockedDays:
+              type: array
+              items: { $ref: '#/components/schemas/Day' }
+              description: Empty for everyone except the owner
+            photos: { type: array, items: { type: string, format: uri }, description: Short-lived links }
+            rating: { type: number, minimum: 0, maximum: 5 }
+            ratingCount: { type: integer, minimum: 0 }
+            mine: { type: boolean }
+    SpaceResult:
+      type: object
+      required: [space, walkMinutes, days]
+      properties:
+        space: { $ref: '#/components/schemas/Space' }
+        walkMinutes: { type: integer, minimum: 1 }
+        days: { type: array, items: { $ref: '#/components/schemas/Day' } }
+    Quote:
+      type: object
+      required: [days, pricePerDay, subtotal, creditUsed, total]
+      properties:
+        days:
+          type: array
+          items: { $ref: '#/components/schemas/Day' }
+          description: Empty when the full pass does not fit
+        pricePerDay: { $ref: '#/components/schemas/Rupees' }
+        subtotal: { $ref: '#/components/schemas/Rupees' }
+        creditUsed: { $ref: '#/components/schemas/Rupees' }
+        total: { $ref: '#/components/schemas/Rupees' }
+
+    NewBooking:
+      type: object
+      required: [spaceId, vehicleId, pass, days, startMinute, endMinute, method, expectedTotal]
+      properties:
+        spaceId: { type: string }
+        vehicleId: { type: string }
+        pass: { $ref: '#/components/schemas/PassType' }
+        days:
+          type: array
+          minItems: 1
+          maxItems: 22
+          uniqueItems: true
+          items: { $ref: '#/components/schemas/Day' }
+        startMinute: { $ref: '#/components/schemas/Minute' }
+        endMinute: { $ref: '#/components/schemas/Minute' }
+        method: { $ref: '#/components/schemas/PaymentMethod' }
+        expectedTotal:
+          allOf: [{ $ref: '#/components/schemas/Rupees' }]
+          description: The total the driver saw. Never used as the price, only to refuse a changed one.
+    Payment:
+      type: object
+      required: [id, bookingId, status, amount, expiresAt, checkout]
+      properties:
+        id: { type: string }
+        bookingId: { type: string }
+        status: { type: string, enum: [pending, paid, failed, expired, refunded] }
+        amount: { $ref: '#/components/schemas/Rupees' }
+        expiresAt: { type: string, format: date-time }
+        checkout:
+          type: [object, 'null']
+          description: Data for the payment provider's SDK. Its fields depend on the provider, still to be chosen.
+    Visit:
+      type: object
+      required: [checkIn, checkOut, lateFee, photos]
+      properties:
+        checkIn: { type: string, format: date-time }
+        checkOut: { type: [string, 'null'], format: date-time }
+        lateFee: { $ref: '#/components/schemas/Rupees' }
+        photos: { type: array, items: { type: string, format: uri } }
+    Issue:
+      type: object
+      required: [type, note, createdAt, photos, open]
+      properties:
+        type: { $ref: '#/components/schemas/IssueType' }
+        note: { type: string }
+        createdAt: { type: string, format: date-time }
+        photos: { type: array, items: { type: string, format: uri } }
+        open: { type: boolean }
+    Booking:
+      type: object
+      description: Maps such as visits use the day as the key.
+      required: [id, spaceId, driverName, vehicleNumber, vehicleSize, pass, days, startMinute, endMinute, pricePerDay, creditUsed, method, createdAt, mineAsDriver, visits, movedDays, refundedDays, extensions, earlyReturns, issues, cancelledAt, refund, rating, entryCodes]
+      properties:
+        id: { type: string }
+        spaceId: { type: string }
+        driverName: { type: string }
+        vehicleNumber: { $ref: '#/components/schemas/Plate' }
+        vehicleSize: { $ref: '#/components/schemas/VehicleSize' }
+        pass: { $ref: '#/components/schemas/PassType' }
+        days: { type: array, items: { $ref: '#/components/schemas/Day' }, description: Sorted }
+        startMinute: { $ref: '#/components/schemas/Minute' }
+        endMinute: { $ref: '#/components/schemas/Minute' }
+        pricePerDay: { $ref: '#/components/schemas/Rupees' }
+        creditUsed: { $ref: '#/components/schemas/Rupees' }
+        method: { $ref: '#/components/schemas/PaymentMethod' }
+        createdAt: { type: string, format: date-time }
+        mineAsDriver: { type: boolean }
+        visits: { type: object, additionalProperties: { $ref: '#/components/schemas/Visit' } }
+        movedDays: { type: object, additionalProperties: { type: string }, description: Day to backup space ID }
+        refundedDays: { type: array, items: { $ref: '#/components/schemas/Day' } }
+        extensions: { type: object, additionalProperties: { type: integer }, description: Day to extra minutes }
+        earlyReturns: { type: object, additionalProperties: { $ref: '#/components/schemas/Minute' } }
+        issues: { type: array, items: { $ref: '#/components/schemas/Issue' } }
+        cancelledAt: { type: [string, 'null'], format: date-time }
+        refund: { $ref: '#/components/schemas/Rupees' }
+        rating: { type: integer, minimum: 0, maximum: 5, description: 0 means not rated }
+        entryCodes:
+          type: object
+          additionalProperties: { type: string, pattern: '^\d{4}$' }
+          description: Day to gate code. Empty for owners.

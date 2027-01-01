@@ -17,6 +17,8 @@ app/lib
 
 ## Connecting the backend
 
+Start with the draft [API contract](API_CONTRACT.md).
+
 1. Write API versions of `AuthRepository`, `SpaceRepository` and `BookingRepository` from `data/repositories.dart`.
 2. Swap them in at the three providers near the top of `core/providers.dart`.
 3. `MockStore` is also used directly for the app clock, the free-day check in `space_screen.dart`, and Preview tools. Replace the first two and remove the third.

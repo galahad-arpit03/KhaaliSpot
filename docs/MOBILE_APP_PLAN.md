@@ -42,7 +42,7 @@ Screen → Controller → BookingRepository (interface)
 - [x] Set up navigation, state management, code checks and automated builds
 - [x] Define models: `User`, `Vehicle`, `Space`, `Availability`, `Booking`, `Payment`, `Payout`, `Dispute`
 - [x] Write the repository interfaces
-- [ ] Turn them into a written API contract
+- [x] Turn them into a written [API contract](API_CONTRACT.md)
 
 **Packages used:** Riverpod (state) and go_router (navigation). Dio (API calls) joins in Phase 6. Models are plain Dart classes.
 
@@ -114,7 +114,7 @@ Screen → Controller → BookingRepository (interface)
 - [ ] Testing on low-cost Android phones and small screens
 - [x] Automated tests for pricing, dates and the main journeys
 - [ ] Usability test with 5 drivers and 5 owners
-- [ ] Freeze the API contract for Phase 6
+- [ ] Freeze the API contract for Phase 6, after the usability test and its open decisions
 
 **Done when:** at least 4 of 5 people in each group complete their main task without help, and no serious bugs remain.
 
